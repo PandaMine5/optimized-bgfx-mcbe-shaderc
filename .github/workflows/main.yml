@@ -9,6 +9,19 @@ permissions:
   
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Tag name (shaderc-v1.1)"
+        required: true
+        type: string
+      release_name:
+        description: "Tag title (Shaderc - 1.1)"
+        required: true
+        type: string
+      release_description:
+        description: "Release notes"
+        required: false
+        type: string
 
 jobs:
   windows-x64:
@@ -69,8 +82,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: shaderc-win-x64.zip
-          tag_name: Shaderc
+          tag_name: ${{ inputs.release_tag }}
+          name: ${{ inputs.release_name }}
+          body: ${{ inputs.release_description }}
           fail_on_unmatched_files: true
+          
 
   linux:
     strategy:
@@ -125,8 +141,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: shaderc-linux-x64.zip
-          tag_name: Shaderc
+          tag_name: ${{ inputs.release_tag }}
+          name: ${{ inputs.release_name }}
+          body: ${{ inputs.release_description }}
           fail_on_unmatched_files: true
+
 
   macos:
     strategy:
@@ -181,8 +200,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: shaderc-macos-x64.zip
-          tag_name: Shaderc
+          tag_name: ${{ inputs.release_tag }}
+          name: ${{ inputs.release_name }}
+          body: ${{ inputs.release_description }}
           fail_on_unmatched_files: true
+
 
   android:
     strategy:
@@ -254,5 +276,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: shaderc-android-${{ matrix.platform }}.zip
-          tag_name: Shaderc
+          tag_name: ${{ inputs.release_tag }}
+          name: ${{ inputs.release_name }}
+          body: ${{ inputs.release_description }}
           fail_on_unmatched_files: true
+
+          
