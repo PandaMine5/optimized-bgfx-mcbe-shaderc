@@ -117,7 +117,7 @@ jobs:
       - name: Build
         env:
           OPT_FLAGS: -O2 -DNDEBUG -g0 -ffunction-sections -fdata-sections -fvisibility=hidden
-          LINK_FLAGS: -O2 -flto -fuse-ld=lld -Wl,--gc-sections -Wl,-s
+          LINK_FLAGS: -O2 -flto -Wl,--gc-sections -Wl,-s
         run: |
           sudo apt install libgl-dev
           cd bgfx
