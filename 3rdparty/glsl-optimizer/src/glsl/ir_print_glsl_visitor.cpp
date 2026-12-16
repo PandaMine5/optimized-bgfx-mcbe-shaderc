@@ -217,27 +217,26 @@ void print_texlod_workarounds(int usage_bitfield, int usage_proj_bitfield, strin
 }
 
 
-static std::string minifyGLSL(const std::string& source)
+// Minify ESSL 3.00 code
+static std::string minifyESSL(const std::string& source)
 {
-    static const std::regex comments(R"(/\*[\s\S]*?\*/|//[^\r\n]*)");
+    static const std::regex comments(R"(//[^\r\n]*)");
     static const std::regex carriageReturn(R"(\r)");
-    static const std::regex leadingZero(R"((^|[^\w.])0(?=\.\d))");   // 0.5 -> .5
-	static const std::regex trailingZero(R"((\d)\.0+(?![0-9]))");    // 1.0 -> 1.
-    static const std::regex plusMinus(R"(([+\-])\s+(?=[+\-]))");
+    static const std::regex leadingZero(R"((^|[^\w.])0(?=\.\d))");		// 0.5 -> .5
+    static const std::regex trailingZero(R"((\d)\.0+(?![0-9]))");		// 1.0 -> 1.
+    static const std::regex plusMinus(R"(([+\-])\s*(?=[+\-]))");
     static const std::regex operators(R"(\s*([(){}<>=+\-*/|&?:;,])\s*)");
     static const std::regex trim(R"(^\s+|\s+$)");
-    static const std::regex directiveSplit(R"(([^\n])#)"); // Put #version, #extension - above all code
-
+    static const std::regex directiveSplit(R"(([^\n])#)"); 				// Put newline after #version, #extension
 
     std::string s = std::regex_replace(source, carriageReturn, "");
     s = std::regex_replace(s, comments, " ");
-    s = std::regex_replace(s, leadingZero,  "$1");
-    s = std::regex_replace(s, trailingZero, "$1.");
+    s = std::regex_replace(s, leadingZero, "$1");
+    s = std::regex_replace(s, trailingZero,"$1.");
 
     std::string out, chunk, line;
     std::istringstream lines(s);
 
-	
     auto flush = [&]() {
         if (chunk.empty()) return;
         chunk = std::regex_replace(chunk, plusMinus, "$1 ");
@@ -257,10 +256,9 @@ static std::string minifyGLSL(const std::string& source)
         }
         else
         {
-            chunk += line + ' ';
+            chunk += line + '\n';
         }
     }
-
     flush();
     return std::regex_replace(out, directiveSplit, "$1\n#");
 }
@@ -352,7 +350,7 @@ _mesa_print_ir_glsl(exec_list *instructions,
 	
 	// Add the optimized glsl code
 	str.asprintf_append("%s", body.c_str());
-	std::string minified = minifyGLSL(std::string(str.c_str()));
+	std::string minified = minifyESSL(std::string(str.c_str())) + "\n";
 
 	return ralloc_strdup(buffer, minified.c_str());
 }
