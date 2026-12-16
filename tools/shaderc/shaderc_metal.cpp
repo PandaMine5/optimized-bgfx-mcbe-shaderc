@@ -43,6 +43,8 @@ namespace stl = tinystl;
 #include "../../src/shader.h"
 #include <regex>
 #include <sstream>
+#include <iostream>
+#include <string>
 
 namespace bgfx { namespace metal
 {
@@ -268,48 +270,38 @@ namespace bgfx { namespace metal
 	// Minify all MSL code
 	static std::string minifyMSL(const std::string& source)
 	{
-			static const std::regex carriageReturn(R"(\r)");
-			static const std::regex leadingZero(R"((^|[^\w.])0(?=\.\d))");   // 0.5 -> .5
-			static const std::regex trailingZero(R"((\d)\.0+(?![0-9]))");    // 1.0 -> 1.
-			static const std::regex plusMinus(R"(([+\-])\s+(?=[+\-]))");
-			static const std::regex operators(R"(\s*([(){}<>=+\-*/|&?:;,!%^\[\].])\s*)");
-			static const std::regex attrSpace(R"((\w)\[\[)"); // Keep spaces around [[user(n)]], [[attribute(n)]]
-			static const std::regex trim(R"(^\s+|\s+$)");
-			static const std::regex multiSpace(R"(\s{2,})");
+		static const std::regex multiSpace(R"(\s{2,})");
+		static const std::regex usingNamespace(R"(^\s*using\s+namespace\b)");
 
-			std::string s = std::regex_replace(source, carriageReturn, "");
-			s = std::regex_replace(s, leadingZero, "$1");
-			s = std::regex_replace(s, trailingZero, "$1.");
+		std::string out, chunk, line;
+		std::istringstream lines(source);
 
-			std::string out, chunk, line;
-			std::istringstream lines(s);
+		auto flush = [&]() {
+			if (chunk.empty()) return;
+			out += std::regex_replace(chunk, multiSpace, " ");
+			chunk.clear();
+		};
 
-			auto flush = [&]() {
-					if (chunk.empty()) return;
-					chunk = std::regex_replace(chunk, plusMinus, "$1 ");
-					chunk = std::regex_replace(chunk, operators, "$1");
-					chunk = std::regex_replace(chunk, attrSpace, "$1 [[");
-					chunk = std::regex_replace(chunk, multiSpace, " ");
-					out += std::regex_replace(chunk, trim, "");
-					chunk.clear();
-			};
+		while (std::getline(lines, line))
+		{
+			auto first = line.find_first_not_of(" \t\r");
+			if (first == std::string::npos) continue;
 
-			while (std::getline(lines, line))
+			if (line[first] == '#' || std::regex_search(line, usingNamespace))
 			{
-					auto first = line.find_first_not_of(" \t");
-					if (first != std::string::npos && line[first] == '#')
-					{
-							flush();
-							out += line.substr(first) + '\n';
-					}
-					else
-					{
-							chunk += line + ' ';
-					}
+				flush();
+				if (!out.empty() && out.back() != '\n') out += '\n';
+				out += line.substr(first) + '\n';
 			}
-			flush();
+			else
+			{
+				chunk += line.substr(first) + ' ';
+			}
+		}
+		flush();
 
-			return out;
+		if (!out.empty() && out.back() == ' ') out.pop_back();
+		return out;
 	}
 
 
@@ -694,7 +686,7 @@ namespace bgfx { namespace metal
 							msl.add_msl_resource_binding(newBinding);
 						}
 
-						std::string source = minifyMSL(msl.compile()); 
+						std::string source = minifyMSL(msl.compile()) + "\n"; 
 
 						// fix https://github.com/bkaradzic/bgfx/issues/2822
 						// insert struct member which declares point size, defaulted to 1
